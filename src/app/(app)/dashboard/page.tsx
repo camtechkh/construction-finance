@@ -5,7 +5,8 @@ import { Empty, Money, PageHeader, ProgressBar, StatCard, StatusBadge, TypeBadge
 import { can, requirePage } from "@/lib/auth";
 import { fmtDate, fmtKHR, fmtMoney, fmtNum, fmtUSD } from "@/lib/format";
 import { parseTxFilter } from "@/lib/params";
-import { getAccountsWithBalances, getCurrentRate, getDashboard, getLookups, scopeOf } from "@/lib/queries";
+import { getBalances } from "@/lib/balance";
+import { getCurrentRate, getDashboard, getLookups, scopeOf } from "@/lib/queries";
 
 export const metadata = { title: "ផ្ទាំងគ្រប់គ្រង" };
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     getDashboard(f, scope),
     getLookups(user),
     getCurrentRate(),
-    can(user, "account.view") ? getAccountsWithBalances() : Promise.resolve([]),
+    can(user, "account.view") ? getBalances() : Promise.resolve([]),
   ]);
   const { totals, monthly, byCategory, byProject, recent, budget } = d;
   const balance = totals.income - totals.expense;
@@ -28,8 +29,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const budgetUsed = budget.budget > 0 ? budget.expense_all / budget.budget : null;
   const over = byProject.filter((p: any) => p.budget > 0 && p.expense_all > p.budget);
   const near = byProject.filter((p: any) => p.budget > 0 && p.expense_all <= p.budget && p.expense_all / p.budget >= 0.9);
-  const activeAccounts = accounts.filter((a) => a.active);
-  const totalCashUSD = activeAccounts.reduce((s, a) => s + (a.currency === "KHR" ? a.balance / rate : a.balance), 0);
+  const totalCashUSD = accounts.reduce((s, a) => s + (a.currency === "KHR" ? a.balance / rate : a.balance), 0);
 
   return (
     <>
@@ -70,18 +70,18 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         />
       </div>
 
-      {activeAccounts.length > 0 && (
+      {accounts.length > 0 && (
         <div className="card mt-4 p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-bold text-brand-950">🏦 សមតុល្យគណនីលុយ</h2>
+            <h2 className="font-bold text-brand-950">⚖️ សមតុល្យលុយ</h2>
             <span className="text-sm text-slate-500">
               សរុបប្រហែល <b className="num text-slate-800">{fmtUSD(totalCashUSD)}</b>
             </span>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {activeAccounts.map((a) => (
-              <Link href={`/reports?tab=ledger&account=${a.id}`} key={a.id} className="rounded-lg border border-slate-200 p-3 transition hover:border-brand-300 hover:bg-brand-50/40">
-                <div className="truncate text-xs font-semibold text-slate-500">{a.name}</div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {accounts.map((a) => (
+              <Link href="/balance" key={a.currency} className="rounded-lg border border-slate-200 p-3 transition hover:border-brand-300 hover:bg-brand-50/40">
+                <div className="truncate text-xs font-semibold text-slate-500">{a.currency === "USD" ? "លុយដុល្លារ ($)" : "លុយរៀល (៛)"}</div>
                 <div className={`num text-lg font-bold ${a.balance < 0 ? "text-rose-600" : "text-slate-900"}`}>{fmtMoney(a.balance, a.currency)}</div>
               </Link>
             ))}

@@ -42,15 +42,15 @@ export function ProjectsView({ rows, canManage, expenseCategories }: { rows: Pro
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-lg bg-emerald-50 p-2">
-                  <div className="text-[11px] font-semibold text-emerald-700">ចំណូល</div>
+                  <div className="text-xs font-semibold text-emerald-700">ចំណូល</div>
                   <div className="num text-sm font-bold">{fmtUSD(p.income)}</div>
                 </div>
                 <div className="rounded-lg bg-rose-50 p-2">
-                  <div className="text-[11px] font-semibold text-rose-700">ចំណាយ</div>
+                  <div className="text-xs font-semibold text-rose-700">ចំណាយ</div>
                   <div className="num text-sm font-bold">{fmtUSD(p.expense)}</div>
                 </div>
                 <div className="rounded-lg bg-brand-50 p-2">
-                  <div className="text-[11px] font-semibold text-brand-700">សមតុល្យ</div>
+                  <div className="text-xs font-semibold text-brand-700">សមតុល្យ</div>
                   <div className="text-sm font-bold">
                     <Money v={p.income - p.expense} />
                   </div>

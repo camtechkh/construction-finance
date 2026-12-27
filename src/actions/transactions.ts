@@ -14,7 +14,7 @@ const schema = z.object({
   type: z.enum(["income", "expense"], { errorMap: () => ({ message: "សូមជ្រើសរើសប្រភេទ" }) }),
   projectId: optId,
   categoryId: z.number({ required_error: "សូមជ្រើសរើសក្រុម", invalid_type_error: "សូមជ្រើសរើសក្រុម" }).int().positive("សូមជ្រើសរើសក្រុម"),
-  accountId: z.number({ required_error: "សូមជ្រើសរើសគណនីលុយ", invalid_type_error: "សូមជ្រើសរើសគណនីលុយ" }).int().positive("សូមជ្រើសរើសគណនីលុយ"),
+  currency: z.enum(["USD", "KHR"], { errorMap: () => ({ message: "សូមជ្រើសរើសរូបិយប័ណ្ណ" }) }),
   partyId: optId,
   amount: z.number({ required_error: "សូមបញ្ចូលចំនួនទឹកប្រាក់", invalid_type_error: "ចំនួនទឹកប្រាក់មិនត្រឹមត្រូវ" }).positive("ចំនួនទឹកប្រាក់ត្រូវធំជាង 0").max(1e12, "ចំនួនទឹកប្រាក់ធំពេក"),
   rate: z.number().positive("អត្រាប្តូរប្រាក់មិនត្រឹមត្រូវ").max(1e7).optional().nullable(),
@@ -34,12 +34,12 @@ export async function saveTransactionAction(input: z.input<typeof schema>) {
     const user = await guard(v.id ? "tx.edit" : "tx.create");
 
     const [account, category, project, party] = await Promise.all([
-      one<any>("SELECT id, currency, active FROM accounts WHERE id=$1", [v.accountId]),
+      one<any>("SELECT id, currency, active FROM accounts WHERE currency=$1 ORDER BY active DESC, (type='cash') DESC, id LIMIT 1", [v.currency]),
       one<any>("SELECT id, type, active FROM categories WHERE id=$1", [v.categoryId]),
       v.projectId ? one<any>("SELECT id, status FROM projects WHERE id=$1", [v.projectId]) : Promise.resolve(null),
       v.partyId ? one<any>("SELECT id FROM parties WHERE id=$1", [v.partyId]) : Promise.resolve(null),
     ]);
-    if (!account) throw new ActionError("រកមិនឃើញគណនីលុយ");
+    if (!account) throw new ActionError("មិនមានគណនីសម្រាប់រូបិយប័ណ្ណនេះទេ");
     if (!category) throw new ActionError("រកមិនឃើញក្រុម");
     if (category.type !== v.type) throw new ActionError("ក្រុមមិនត្រូវនឹងប្រភេទ (ចំណូល/ចំណាយ)");
     if (v.projectId && !project) throw new ActionError("រកមិនឃើញគម្រោង");
@@ -65,7 +65,7 @@ export async function saveTransactionAction(input: z.input<typeof schema>) {
           `UPDATE transactions SET doc_no=$2, tx_date=$3, type=$4, project_id=$5, category_id=$6, account_id=$7, party_id=$8,
                   currency=$9, amount=$10, rate=$11, amount_usd=$12, reference=$13, description=$14, updated_by=$15, updated_at=now()
             WHERE id=$1`,
-          [v.id, docNo, v.date, v.type, v.projectId, v.categoryId, v.accountId, v.partyId, currency, v.amount, rate, amountUsd, v.reference, v.description, user.id],
+          [v.id, docNo, v.date, v.type, v.projectId, v.categoryId, account.id, v.partyId, currency, v.amount, rate, amountUsd, v.reference, v.description, user.id],
           c
         );
       });
@@ -76,7 +76,7 @@ export async function saveTransactionAction(input: z.input<typeof schema>) {
         const r = await q<{ id: number }>(
           `INSERT INTO transactions (doc_no, tx_date, type, project_id, category_id, account_id, party_id, currency, amount, rate, amount_usd, reference, description, created_by, updated_by)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14) RETURNING id`,
-          [docNo, v.date, v.type, v.projectId, v.categoryId, v.accountId, v.partyId, currency, v.amount, rate, amountUsd, v.reference, v.description, user.id],
+          [docNo, v.date, v.type, v.projectId, v.categoryId, account.id, v.partyId, currency, v.amount, rate, amountUsd, v.reference, v.description, user.id],
           c
         );
         return r[0].id;

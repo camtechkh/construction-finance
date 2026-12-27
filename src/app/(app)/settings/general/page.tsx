@@ -8,5 +8,5 @@ export const metadata = { title: "ការកំណត់ទូទៅ" };
 export default async function Page() {
   await requirePage("settings.manage");
   const s = await getSettings();
-  return <GeneralForm initial={{ company_name: s.company_name || "", company_address: s.company_address || "", company_phone: s.company_phone || "", company_email: s.company_email || "", company_logo: s.company_logo || "", report_footer: s.report_footer || "", lock_date: s.lock_date || "" }} />;
+  return <GeneralForm logoV={s.logo_v || ""} initial={{ company_name: s.company_name || "", company_address: s.company_address || "", company_phone: s.company_phone || "", company_email: s.company_email || "", report_footer: s.report_footer || "", lock_date: s.lock_date || "" }} />;
 }

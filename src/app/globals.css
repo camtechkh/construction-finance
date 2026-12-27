@@ -3,7 +3,10 @@
 @tailwind utilities;
 
 @layer base {
-  html { font-family: "Kantumruy Pro", system-ui, sans-serif; }
+  html { font-family: "Kantumruy Pro", system-ui, sans-serif; font-size: 17px; }
+  html[data-fs="1"] { font-size: 15px; }
+  html[data-fs="3"] { font-size: 19.5px; }
+  html[data-fs="4"] { font-size: 22px; }
   body { @apply bg-slate-50 text-slate-800 antialiased; line-height: 1.65; }
   h1, h2, h3 { line-height: 1.5; }
   ::selection { background: #bcd7ff; }
@@ -17,10 +20,10 @@
   .btn-ghost { @apply btn bg-white text-slate-700 border border-slate-300 hover:bg-slate-50; }
   .btn-danger { @apply btn bg-rose-600 text-white hover:bg-rose-700; }
   .btn-sm { @apply px-3 py-1.5 text-xs; }
-  .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:bg-slate-100; }
-  .label { @apply mb-1 block text-xs font-semibold text-slate-600; }
-  .th { @apply whitespace-nowrap bg-slate-100 px-3 py-2.5 text-left text-xs font-semibold text-slate-600; }
-  .td { @apply px-3 py-2.5 text-sm align-middle; }
+  .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-800 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:bg-slate-100; }
+  .label { @apply mb-1 block text-[0.8rem] font-semibold text-slate-600; }
+  .th { @apply whitespace-nowrap bg-slate-100 px-3 py-2.5 text-left text-[0.8rem] font-bold text-slate-700; }
+  .td { @apply px-3 py-2.5 text-[0.95rem] align-middle; }
   .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
   .nav-link { @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-blue-100/90 hover:bg-white/10 hover:text-white transition; }
   .nav-link-active { @apply bg-accent-500 text-brand-950 hover:bg-accent-500 hover:text-brand-950 font-semibold; }
@@ -30,14 +33,42 @@
 
 .num { font-variant-numeric: tabular-nums; }
 
+/* តារាង: border គ្រប់ cell + hover effect */
+table { border-collapse: separate; border-spacing: 0; }
+table th, table td { border-right: 1px solid #dbe3f0; border-bottom: 1px solid #dbe3f0; }
+table tr > :first-child { border-left: 1px solid #dbe3f0; }
+table thead tr:first-child > th { border-top: 1px solid #dbe3f0; }
+table tbody tr { transition: background-color .12s ease; }
+table tbody tr:nth-child(even) > td { background-color: #f8fafd; }
+table tbody tr:hover > td { background-color: #e4eeff; }
+table tfoot td { border-top: 2px solid #c3cfe6; }
+
+/* ក្បាលរបាយការណ៍ (បង្ហាញពេលបោះពុម្ព ឬទាញជារូបភាព) */
+.print-header { display: none; }
+[data-capturing] .print-header { display: block; }
+[data-capturing] .no-print { display: none !important; }
+
 @media print {
-  @page { size: A4; margin: 12mm; }
-  html, body { background: #fff !important; }
+  html, body { background: #fff !important; font-size: 13px; }
+  html.print-a5 body { font-size: 11px; }
   .no-print { display: none !important; }
   .print-only { display: block !important; }
+  .print-header { display: block !important; }
   .card { box-shadow: none !important; border: 0 !important; }
-  .print-table th { background: #e5e7eb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .print-table tr { page-break-inside: avoid; }
+  .th, .td { padding: 4px 6px !important; font-size: inherit !important; }
+  table th { background: #e5e7eb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  table tbody tr:nth-child(even) > td { background-color: #f6f7f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  table tbody tr:hover > td { background-color: inherit; }
+  table th, table td { border-color: #888 !important; }
+  tr { page-break-inside: avoid; }
+  .overflow-x-auto { overflow: visible !important; }
   main { padding: 0 !important; }
+  html.printing-area body * { visibility: hidden; }
+  html.printing-area #print-area, html.printing-area #print-area * { visibility: visible; }
+  html.printing-area #print-area { position: absolute; left: 0; top: 0; width: 100%; }
+  #print-area table { width: 100% !important; min-width: 0 !important; }
+  #print-area .th { white-space: normal !important; }
+  #print-area .td:not(.whitespace-nowrap) { white-space: normal !important; word-break: break-word; }
+  #print-area .grid { gap: 6px !important; }
 }
 .print-only { display: none; }

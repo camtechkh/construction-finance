@@ -5,6 +5,7 @@ import { ActionError, run } from "@/lib/action";
 import { audit, guard } from "@/lib/auth";
 import { one, q, withTx } from "@/lib/db";
 import { dateStr, id as idz, money, optDate, optText, reqText } from "@/lib/validate";
+import { clearSettingsCache } from "@/lib/queries";
 
 const refresh = () => revalidatePath("/", "layout");
 
@@ -202,6 +203,7 @@ export async function saveRateAction(input: z.input<typeof rateSchema>) {
       [v.date, v.rate, user.id]
     );
     await audit(user, "rate_save", "exchange_rate", v.date, `1$ = ${v.rate}៛`);
+    clearSettingsCache();
     refresh();
   });
 }
@@ -223,7 +225,6 @@ const settingsSchema = z.object({
   company_address: optText(300),
   company_phone: optText(60),
   company_email: optText(120),
-  company_logo: optText(500),
   report_footer: optText(300),
   lock_date: optDate,
 });
@@ -232,11 +233,68 @@ export async function saveSettingsAction(input: z.input<typeof settingsSchema>) 
   return run(async () => {
     const user = await guard("settings.manage");
     const v = settingsSchema.parse(input);
-    if (v.company_logo && !/^https?:\/\//i.test(v.company_logo)) throw new ActionError("Logo ត្រូវតែជា URL (ចាប់ផ្តើមដោយ https://)");
     for (const [k, val] of Object.entries(v)) {
       await q("INSERT INTO settings (key,value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=now()", [k, (val as string | null) ?? ""]);
     }
     await audit(user, "settings_update", "settings", null, v.lock_date ? `បិទបញ្ជីដល់ ${v.lock_date}` : undefined);
+    clearSettingsCache();
+    refresh();
+  });
+}
+
+/* ------------------------------- logo ------------------------------- */
+async function setKey(key: string, value: string) {
+  await q("INSERT INTO settings (key,value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=now()", [key, value]);
+}
+
+/** អាប់ឡូត Logo (data URL ដែលបានបង្រួមពី browser) */
+export async function uploadLogoAction(dataUrl: string) {
+  return run(async () => {
+    const user = await guard("settings.manage");
+    if (typeof dataUrl !== "string" || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) throw new ActionError("ឯកសារ Logo មិនត្រឹមត្រូវ (ប្រើ PNG/JPG/WEBP)");
+    if (dataUrl.length > 600_000) throw new ActionError("រូប Logo ធំពេក សូមប្រើរូបតូចជាងនេះ");
+    await setKey("company_logo_data", dataUrl);
+    await setKey("logo_v", String(Date.now()));
+    await audit(user, "logo_upload", "settings", null);
+    clearSettingsCache();
+    refresh();
+  });
+}
+
+export async function removeLogoAction() {
+  return run(async () => {
+    const user = await guard("settings.manage");
+    await setKey("company_logo_data", "");
+    await setKey("logo_v", "");
+    await audit(user, "logo_remove", "settings", null);
+    clearSettingsCache();
+    refresh();
+  });
+}
+
+/** បិទបញ្ជីដល់ថ្ងៃដែលបានជ្រើស (ឬបើកវិញ ដោយផ្ញើ "") */
+export async function closeBooksAction(date: string) {
+  return run(async () => {
+    const user = await guard("settings.manage");
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new ActionError("ថ្ងៃមិនត្រឹមត្រូវ");
+    await setKey("lock_date", date);
+    await audit(user, date ? "books_close" : "books_reopen", "settings", null, date ? `បិទបញ្ជីដល់ ${date}` : "បើកបញ្ជីវិញ");
+    clearSettingsCache();
+    refresh();
+  });
+}
+
+/** កំណត់សមតុល្យដើម តាមរូបិយប័ណ្ណ */
+export async function saveOpeningBalanceAction(currency: "USD" | "KHR", amount: number) {
+  return run(async () => {
+    const user = await guard("account.manage");
+    if (currency !== "USD" && currency !== "KHR") throw new ActionError("រូបិយប័ណ្ណមិនត្រឹមត្រូវ");
+    if (!Number.isFinite(amount) || Math.abs(amount) > 1e12) throw new ActionError("ចំនួនទឹកប្រាក់មិនត្រឹមត្រូវ");
+    const acc = await one<{ id: number }>("SELECT id FROM accounts WHERE currency=$1 ORDER BY active DESC, (type='cash') DESC, id LIMIT 1", [currency]);
+    if (!acc) throw new ActionError("មិនមានគណនីសម្រាប់រូបិយប័ណ្ណនេះទេ");
+    await q("UPDATE accounts SET opening_balance=$2 WHERE id=$1", [acc.id, amount]);
+    await q("UPDATE accounts SET opening_balance=0 WHERE currency=$1 AND id<>$2", [currency, acc.id]);
+    await audit(user, "opening_balance", "account", acc.id, `${currency} ${amount}`);
     refresh();
   });
 }

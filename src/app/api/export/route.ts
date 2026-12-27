@@ -18,11 +18,12 @@ function cellValue(col: Col, v: any) {
 async function toWorkbook(rep: ReportData, header: Awaited<ReturnType<typeof companyHeader>>) {
   const wb = new ExcelJS.Workbook();
   wb.creator = header.name || "construction-finance";
-  const ws = wb.addWorksheet(rep.title.slice(0, 28).replace(/[\\/*?:[\]]/g, " ") || "Report", { views: [{ state: "frozen", ySplit: 4 }] });
+  const ws = wb.addWorksheet(rep.title.slice(0, 28).replace(/[\\/*?:[\]]/g, " ") || "Report", { views: [{ state: "frozen", ySplit: 5 }], pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
   const n = Math.max(rep.columns.length, 1);
   ws.addRow([header.name]).font = { bold: true, size: 14 };
   ws.addRow([rep.title]).font = { bold: true, size: 12 };
   ws.addRow([rep.subtitle]).font = { italic: true, color: { argb: "FF555555" } };
+  ws.addRow(["កាលបរិច្ឆេទបោះពុម្ព: " + fmtDate(today())]).font = { color: { argb: "FF555555" } };
   const hr = ws.addRow(rep.columns.map((c) => c.label));
   hr.font = { bold: true, color: { argb: "FFFFFFFF" } };
   hr.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1743AE" } };
@@ -53,7 +54,7 @@ async function toWorkbook(rep: ReportData, header: Awaited<ReturnType<typeof com
     const col = rep.columns[i];
     c.width = col?.type === "text" || !col?.type ? Math.max(16, Math.min(40, col?.label.length ? 24 : 16)) : 16;
   });
-  ws.eachRow((row, i) => { if (i >= 4) row.border = { bottom: { style: "hair", color: { argb: "FFCCCCCC" } } }; });
+  ws.eachRow((row, i) => { if (i >= 5) row.border = { bottom: { style: "hair", color: { argb: "FFCCCCCC" } } }; });
   void n;
   return wb;
 }
@@ -102,7 +103,6 @@ export async function GET(req: NextRequest) {
         { key: "type_label", label: "ប្រភេទ" },
         { key: "category_name", label: "ក្រុម" },
         { key: "party_name", label: "អតិថិជន/អ្នកផ្គត់ផ្គង់" },
-        { key: "account_name", label: "គណនីលុយ" },
         { key: "currency", label: "រូបិយប័ណ្ណ" },
         { key: "amount", label: "ចំនួន", type: "num" },
         { key: "rate", label: "អត្រា (៛/$)", type: "num" },

@@ -16,6 +16,7 @@ export function TxView({
   userId,
   today,
   allowNoProject,
+  type,
 }: {
   rows: TxRow[];
   lookups: Lookups;
@@ -24,6 +25,7 @@ export function TxView({
   userId: number;
   today: string;
   allowNoProject: boolean;
+  type?: "income" | "expense";
 }) {
   const [form, setForm] = useState<TxInitial | null>(null);
   const [del, setDel] = useState<TxRow | null>(null);
@@ -34,26 +36,29 @@ export function TxView({
     <>
       {perms.create && (
         <div className="no-print mb-3 flex flex-wrap gap-2">
-          <button className="btn-primary !bg-emerald-600 hover:!bg-emerald-700" onClick={() => setForm({ type: "income" })}>
-            ＋ ចំណូល
-          </button>
-          <button className="btn-primary !bg-rose-600 hover:!bg-rose-700" onClick={() => setForm({ type: "expense" })}>
-            ＋ ចំណាយ
-          </button>
+          {type !== "expense" && (
+            <button className="btn-primary !bg-emerald-600 hover:!bg-emerald-700" onClick={() => setForm({ type: "income" })}>
+              ＋ បន្ថែមចំណូល
+            </button>
+          )}
+          {type !== "income" && (
+            <button className="btn-primary !bg-rose-600 hover:!bg-rose-700" onClick={() => setForm({ type: "expense" })}>
+              ＋ បន្ថែមចំណាយ
+            </button>
+          )}
         </div>
       )}
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="print-table w-full min-w-[980px]">
+          <table className="print-table w-full min-w-[860px]">
             <thead>
               <tr>
                 <th className="th">ថ្ងៃ</th>
                 <th className="th">លេខឯកសារ</th>
                 <th className="th">គម្រោង</th>
-                <th className="th">ប្រភេទ</th>
+                {!type && <th className="th">ប្រភេទ</th>}
                 <th className="th">ក្រុម</th>
                 <th className="th">ភាគី / កំណត់ចំណាំ</th>
-                <th className="th">គណនី</th>
                 <th className="th text-right">ចំនួន</th>
                 <th className="th text-right">គិតជា $</th>
                 <th className="th no-print" />
@@ -68,9 +73,11 @@ export function TxView({
                     {r.reference && <div className="text-xs text-slate-500">#{r.reference}</div>}
                   </td>
                   <td className="td min-w-[130px]">{r.project_name || <span className="text-slate-400">ទូទៅ</span>}</td>
-                  <td className="td">
-                    <TypeBadge type={r.type} />
-                  </td>
+                  {!type && (
+                    <td className="td">
+                      <TypeBadge type={r.type} />
+                    </td>
+                  )}
                   <td className="td whitespace-nowrap">
                     <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ background: r.category_color }} />
                     {r.category_name}
@@ -81,7 +88,6 @@ export function TxView({
                       {r.description}
                     </div>
                   </td>
-                  <td className="td whitespace-nowrap text-xs text-slate-600">{r.account_name}</td>
                   <td className={`td num whitespace-nowrap text-right font-bold ${r.type === "income" ? "text-emerald-700" : "text-rose-600"}`}>
                     {r.type === "income" ? "+" : "−"}
                     {fmtMoney(r.amount, r.currency)}
@@ -107,7 +113,7 @@ export function TxView({
         </div>
       </div>
 
-      <TxFormModal open={!!form} onClose={() => setForm(null)} initial={form} lookups={lookups} rate={rate} allowNoProject={allowNoProject} today={today} />
+      <TxFormModal open={!!form} onClose={() => setForm(null)} initial={form} lookups={lookups} rate={rate} allowNoProject={allowNoProject} today={today} lockType={!!type} />
       <ConfirmModal
         open={!!del}
         danger

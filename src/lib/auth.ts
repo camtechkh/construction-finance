@@ -31,7 +31,8 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   if (!token) return null;
   const th = sha256(token);
   const row = await one<any>(
-    `SELECT u.id, u.username, u.name, u.role, u.must_change_password, s.last_seen_at
+    `SELECT u.id, u.username, u.name, u.role, u.must_change_password, s.last_seen_at,
+            ARRAY(SELECT project_id FROM user_projects WHERE user_id = u.id) AS project_ids
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = $1 AND s.expires_at > now() AND u.active`,
     [th]
@@ -40,7 +41,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const role = row.role as Role;
   let projectIds: number[] | null = null;
   if (!ROLES[role].allProjects) {
-    projectIds = (await q<{ project_id: number }>("SELECT project_id FROM user_projects WHERE user_id=$1", [row.id])).map((r) => r.project_id);
+    projectIds = (row.project_ids as number[]) ?? [];
   }
   if (Date.now() - new Date(row.last_seen_at).getTime() > 10 * 60 * 1000) {
     await q("UPDATE sessions SET last_seen_at = now(), expires_at = now() + ($2 || ' days')::interval WHERE token_hash=$1", [th, String(SESSION_DAYS)]);

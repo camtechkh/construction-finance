@@ -16,6 +16,7 @@ export function TxFormModal({
   rate,
   allowNoProject,
   today,
+  lockType,
 }: {
   open: boolean;
   onClose: () => void;
@@ -24,6 +25,7 @@ export function TxFormModal({
   rate: number;
   allowNoProject: boolean;
   today: string;
+  lockType?: boolean;
 }) {
   const { pending, error, setError, submit } = useSave();
   const editing = !!initial?.id;
@@ -31,7 +33,7 @@ export function TxFormModal({
   const [date, setDate] = useState(today);
   const [projectId, setProjectId] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [accountId, setAccountId] = useState("");
+  const [currency, setCurrency] = useState<"USD" | "KHR">("USD");
   const [partyId, setPartyId] = useState("");
   const [amount, setAmount] = useState("");
   const [rateStr, setRateStr] = useState(String(rate));
@@ -46,7 +48,7 @@ export function TxFormModal({
     setDate(initial.tx_date || today);
     setProjectId(initial.project_id ? String(initial.project_id) : lookups.projects.length === 1 && !allowNoProject ? String(lookups.projects[0].id) : "");
     setCategoryId(initial.category_id ? String(initial.category_id) : "");
-    setAccountId(initial.account_id ? String(initial.account_id) : String(lookups.accounts.find((a) => a.active && a.currency === "USD")?.id ?? lookups.accounts.find((a) => a.active)?.id ?? ""));
+    setCurrency(initial.currency === "KHR" ? "KHR" : "USD");
     setPartyId(initial.party_id ? String(initial.party_id) : "");
     setAmount(initial.amount ? String(initial.amount) : "");
     setRateStr(String(initial.rate && initial.currency === "KHR" ? initial.rate : rate));
@@ -56,9 +58,6 @@ export function TxFormModal({
   }, [open, initial]);
 
   const cats = useMemo(() => lookups.categories.filter((c) => c.type === type && (c.active || String(c.id) === categoryId)), [lookups, type, categoryId]);
-  const accounts = lookups.accounts.filter((a) => a.active || String(a.id) === accountId);
-  const account = lookups.accounts.find((a) => String(a.id) === accountId);
-  const currency = account?.currency ?? "USD";
   const amt = parseNum(amount);
   const rt = parseNum(rateStr);
   const usd = amt && amt > 0 ? toUSD(amt, currency, rt && rt > 0 ? rt : rate) : 0;
@@ -79,7 +78,7 @@ export function TxFormModal({
           type,
           projectId: projectId ? Number(projectId) : null,
           categoryId: categoryId ? Number(categoryId) : (undefined as any),
-          accountId: accountId ? Number(accountId) : (undefined as any),
+          currency,
           partyId: partyId ? Number(partyId) : null,
           amount: amt,
           rate: rt && rt > 0 ? rt : null,
@@ -106,7 +105,7 @@ export function TxFormModal({
           send();
         }}
       >
-        <div className="grid grid-cols-2 gap-2">
+        <div className={lockType ? "hidden" : "grid grid-cols-2 gap-2"}>
           <button type="button" onClick={() => setType("income")} className={`rounded-lg border-2 px-3 py-2 text-sm font-bold transition ${type === "income" ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-slate-200 text-slate-500"}`}>
             ⬇️ ចំណូល
           </button>
@@ -138,14 +137,14 @@ export function TxFormModal({
               ))}
             </select>
           </Field>
-          <Field label="គណនីលុយ *">
-            <select className="input" value={accountId} onChange={(e) => setAccountId(e.target.value)} required>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
+          <Field label="រូបិយប័ណ្ណ *">
+            <div className="grid grid-cols-2 gap-2">
+              {(["USD", "KHR"] as const).map((c) => (
+                <button type="button" key={c} onClick={() => setCurrency(c)} className={`rounded-lg border-2 px-3 py-2 text-sm font-bold transition ${currency === c ? "border-brand-600 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-500"}`}>
+                  {c === "USD" ? "$ ដុល្លារ" : "៛ រៀល"}
+                </button>
               ))}
-            </select>
+            </div>
           </Field>
           <Field label={`ចំនួនទឹកប្រាក់ (${currency === "KHR" ? "៛ រៀល" : "$ ដុល្លារ"}) *`}>
             <input className="input num text-right text-base font-bold" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" required autoFocus={!editing} />

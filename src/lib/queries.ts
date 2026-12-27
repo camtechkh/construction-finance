@@ -6,11 +6,29 @@ export type Scope = number[] | null;
 export const scopeOf = (u: SessionUser): Scope => u.projectIds;
 
 /* ------------------------------ settings & rates ------------------------------ */
+const memo = globalThis as unknown as { __cfSettings?: { at: number; v: Record<string, string> }; __cfRate?: { at: number; day: string; v: number } };
+const TTL = 30_000;
+/** សម្អាត cache ក្រោយកែការកំណត់/អត្រា (ក្នុង instance ដដែល) */
+export function clearSettingsCache() {
+  memo.__cfSettings = undefined;
+  memo.__cfRate = undefined;
+}
 export async function getSettings(): Promise<Record<string, string>> {
-  const rows = await q<{ key: string; value: string }>("SELECT key, value FROM settings");
-  return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  const c = memo.__cfSettings;
+  if (c && Date.now() - c.at < TTL) return c.v;
+  const rows = await q<{ key: string; value: string }>("SELECT key, value FROM settings WHERE key <> 'company_logo_data'");
+  const v = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  memo.__cfSettings = { at: Date.now(), v };
+  return v;
 }
 export async function getCurrentRate(): Promise<number> {
+  const c = memo.__cfRate;
+  if (c && c.day === today() && Date.now() - c.at < TTL) return c.v;
+  const v = await loadRate();
+  memo.__cfRate = { at: Date.now(), day: today(), v };
+  return v;
+}
+async function loadRate(): Promise<number> {
   const r = await one<{ khr_per_usd: number }>("SELECT khr_per_usd FROM exchange_rates WHERE rate_date <= $1 ORDER BY rate_date DESC LIMIT 1", [today()]);
   if (r) return r.khr_per_usd;
   const any = await one<{ khr_per_usd: number }>("SELECT khr_per_usd FROM exchange_rates ORDER BY rate_date DESC LIMIT 1");
@@ -21,18 +39,16 @@ export async function getCurrentRate(): Promise<number> {
 export type Lookups = {
   projects: { id: number; name: string; code: string | null; status: string }[];
   categories: { id: number; type: "income" | "expense"; name: string; color: string; active: boolean }[];
-  accounts: { id: number; name: string; currency: "USD" | "KHR"; type: string; active: boolean }[];
   parties: { id: number; name: string; type: string; active: boolean }[];
 };
 export async function getLookups(user: SessionUser): Promise<Lookups> {
   const scope = scopeOf(user);
-  const [projects, categories, accounts, parties] = await Promise.all([
+  const [projects, categories, parties] = await Promise.all([
     q("SELECT id, name, code, status FROM projects WHERE ($1::int[] IS NULL OR id = ANY($1::int[])) ORDER BY (status IN ('completed','cancelled')), name", [scope]),
     q("SELECT id, type, name, color, active FROM categories ORDER BY type DESC, sort, name"),
-    q("SELECT id, name, currency, type, active FROM accounts ORDER BY active DESC, id"),
     q("SELECT id, name, type, active FROM parties ORDER BY active DESC, name"),
   ]);
-  return { projects, categories, accounts, parties } as Lookups;
+  return { projects, categories, parties } as Lookups;
 }
 
 /* ------------------------------ transactions ------------------------------ */
@@ -83,8 +99,6 @@ export type TxRow = {
   category_id: number;
   category_name: string;
   category_color: string;
-  account_id: number;
-  account_name: string;
   party_id: number | null;
   party_name: string | null;
   currency: "USD" | "KHR";
@@ -101,13 +115,12 @@ export type TxRow = {
 const TX_SELECT = `
   SELECT t.id, t.doc_no, t.tx_date, t.type, t.project_id, p.name AS project_name,
          t.category_id, c.name AS category_name, c.color AS category_color,
-         t.account_id, a.name AS account_name, t.party_id, pa.name AS party_name,
+         t.party_id, pa.name AS party_name,
          t.currency, t.amount, t.rate, t.amount_usd, t.reference, t.description,
          t.created_by, u.name AS created_by_name, t.created_at
     FROM transactions t
     LEFT JOIN projects p ON p.id = t.project_id
     JOIN categories c ON c.id = t.category_id
-    JOIN accounts a ON a.id = t.account_id
     LEFT JOIN parties pa ON pa.id = t.party_id
     LEFT JOIN users u ON u.id = t.created_by`;
 

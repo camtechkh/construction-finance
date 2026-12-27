@@ -1,4 +1,6 @@
 import { FilterBar } from "@/components/filter-bar";
+import { ExportBar } from "@/components/export-bar";
+import { PrintHeader } from "@/components/print-header";
 import { PageHeader } from "@/components/ui";
 import { can, requirePage } from "@/lib/auth";
 import { q } from "@/lib/db";
@@ -23,9 +25,14 @@ export default async function PartiesPage({ searchParams }: { searchParams: Prom
   );
   return (
     <>
-      <PageHeader title="អតិថិជន / អ្នកផ្គត់ផ្គង់ / ជាង" desc="បញ្ជីភាគីដែលទាក់ទងនឹងប្រតិបត្តិការ" />
+      <PageHeader title="អតិថិជន / អ្នកផ្គត់ផ្គង់ / ជាង" desc="បញ្ជីភាគីដែលទាក់ទងនឹងប្រតិបត្តិការ">
+        <ExportBar title="បញ្ជីភាគី" />
+      </PageHeader>
       <FilterBar presets={false} fields={[{ name: "q", label: "ស្វែងរក", kind: "search" }, { name: "type", label: "ប្រភេទ", kind: "select", options: [{ value: "client", label: "អតិថិជន/ម្ចាស់ការ" }, { value: "supplier", label: "អ្នកផ្គត់ផ្គង់" }, { value: "worker", label: "ជាង/កម្មករ" }, { value: "other", label: "ផ្សេងៗ" }] }]} />
-      <PartiesView rows={rows} canManage={can(user, "party.manage")} />
+      <div id="print-area" className="bg-white">
+        <PrintHeader title="បញ្ជីអតិថិជន / អ្នកផ្គត់ផ្គង់ / ជាង" />
+        <PartiesView rows={rows} canManage={can(user, "party.manage")} />
+      </div>
     </>
   );
 }

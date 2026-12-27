@@ -15,7 +15,10 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="km">
+    <html lang="km" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: "try{var f=localStorage.getItem('cf_fs');if(f>=1&&f<=4)document.documentElement.setAttribute('data-fs',f)}catch(e){}" }} />
+      </head>
       <body>
         <ToastProvider>{children}</ToastProvider>
       </body>

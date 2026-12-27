@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { ExportBar } from "@/components/export-bar";
 import { FilterBar, type FilterDef } from "@/components/filter-bar";
-import { PrintButton } from "@/components/print-button";
+import { PrintHeader } from "@/components/print-header";
 import { Empty, PageHeader } from "@/components/ui";
 import { can, requirePage } from "@/lib/auth";
 import { fmtDate, fmtNum, fmtPct, fmtUSD, today } from "@/lib/format";
@@ -39,9 +40,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   let rep = null as Awaited<ReturnType<typeof buildReport>> | null;
   let err: string | null = null;
-  if (tab.id === "ledger" && !params.accountId) {
-    err = "សូមជ្រើសរើសគណនីលុយ ដើម្បីមើលសៀវភៅគណនី";
-  } else {
+  {
     try {
       rep = await buildReport(tab.id, params, user);
     } catch (e: any) {
@@ -52,7 +51,6 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const fields: FilterDef[] = [];
   if (tab.filters.includes("date")) fields.push({ name: "from", label: "ពីថ្ងៃ", kind: "date" }, { name: "to", label: "ដល់ថ្ងៃ", kind: "date" });
   if (tab.filters.includes("project")) fields.push({ name: "project", label: "គម្រោង", kind: "select", options: lookups.projects.map((p) => ({ value: p.id, label: p.name })) });
-  if (tab.filters.includes("account")) fields.push({ name: "account", label: "គណនីលុយ", kind: "select", allLabel: "— ជ្រើសរើស —", options: lookups.accounts.map((a) => ({ value: a.id, label: a.name })) });
   if (tab.filters.includes("party")) fields.push({ name: "party", label: "ភាគី", kind: "select", allLabel: "— ជ្រើសរើស —", options: lookups.parties.map((p) => ({ value: p.id, label: p.name })) });
   if (tab.filters.includes("type")) fields.push({ name: "type", label: "ប្រភេទ", kind: "select", options: [{ value: "income", label: "ចំណូល" }, { value: "expense", label: "ចំណាយ" }] });
 
@@ -62,17 +60,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title="របាយការណ៍" desc={tab.desc}>
-        <PrintButton />
-        {rep && can(user, "report.export") && (
-          <>
-            <a className="btn-ghost" href={exp("xlsx")}>
-              ⬇ Excel
-            </a>
-            <a className="btn-ghost" href={exp("csv")}>
-              ⬇ CSV
-            </a>
-          </>
-        )}
+        {rep && <ExportBar title={tab.label} {...(can(user, "report.export") ? { excel: exp("xlsx"), csv: exp("csv") } : {})} />}
       </PageHeader>
 
       <div className="no-print mb-4 flex flex-wrap gap-1.5 border-b border-slate-200 pb-2">
@@ -90,10 +78,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </div>
       )}
       {rep && (
-        <div className="card overflow-hidden">
-          <div className="border-b border-slate-100 px-5 py-4 text-center">
-            <div className="hidden print:block text-sm font-bold">{header.name}</div>
-            {header.address && <div className="hidden print:block text-xs text-slate-500">{[header.address, header.phone, header.email].filter(Boolean).join(" · ")}</div>}
+        <div id="print-area" className="card overflow-hidden">
+          <PrintHeader title={rep.title} subtitle={rep.subtitle} />
+          <div className="no-print border-b border-slate-100 px-5 py-4 text-center">
             <h2 className="mt-1 text-lg font-bold text-brand-950">{rep.title}</h2>
             <div className="text-sm text-slate-500">{rep.subtitle}</div>
           </div>
@@ -142,9 +129,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             {!rep.rows.length && <Empty text="គ្មានទិន្នន័យក្នុងរយៈពេលនេះ" />}
           </div>
           {rep.notes && rep.notes.length > 0 && <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">{rep.notes.map((n, i) => <p key={i}>{n}</p>)}</div>}
-          <div className="hidden px-5 py-3 text-xs text-slate-500 print:block">
-            បោះពុម្ពនៅថ្ងៃ {fmtDate(today())} · {header.footer}
-          </div>
+          <div className="hidden px-5 py-3 text-xs text-slate-500 print:block">{header.footer}</div>
         </div>
       )}
     </>

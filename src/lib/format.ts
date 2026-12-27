@@ -18,11 +18,27 @@ export function fmtMoney(n: number | null | undefined, cur: Currency | string): 
 export function fmtPct(n: number | null | undefined, d = 1): string {
   return fmtNum((n ?? 0) * 100, d) + "%";
 }
-/** 'YYYY-MM-DD' -> 'DD/MM/YYYY' */
+export const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** 'YYYY-MM-DD' -> 'DD-Mmm-YYYY' (ឧ. 27-Dec-2026) */
 export function fmtDate(s: string | null | undefined): string {
   if (!s) return "";
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : s;
+  return m ? `${m[3]}-${EN_MONTHS[Number(m[2]) - 1]}-${m[1]}` : s;
+}
+/** បូក/ដកថ្ងៃ លើ 'YYYY-MM-DD' */
+export function addDays(d: string, n: number): string {
+  const t = new Date(d + "T00:00:00Z");
+  t.setUTCDate(t.getUTCDate() + n);
+  return t.toISOString().slice(0, 10);
+}
+/** ថ្ងៃចន្ទ នៃសប្តាហ៍ */
+export function weekStart(d: string): string {
+  const dow = new Date(d + "T00:00:00Z").getUTCDay(); // 0=Sun
+  return addDays(d, -((dow + 6) % 7));
+}
+export function monthEnd(d: string): string {
+  const [y, m] = d.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 }
 export const KH_MONTHS = ["មករា", "កុម្ភៈ", "មីនា", "មេសា", "ឧសភា", "មិថុនា", "កក្កដា", "សីហា", "កញ្ញា", "តុលា", "វិច្ឆិកា", "ធ្នូ"];
 /** '2026-12' -> 'ធ្នូ 2026' */
@@ -49,16 +65,10 @@ export function fmtDateTime(s: string | Date | null | undefined): string {
   if (!s) return "";
   const d = typeof s === "string" ? new Date(s) : s;
   if (isNaN(d.getTime())) return "";
-  const p = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Phnom_Penh",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(d);
-  return p.replace(",", "");
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Phnom_Penh", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(d).map((p) => [p.type, p.value])
+  );
+  return `${parts.day}-${EN_MONTHS[Number(parts.month) - 1]}-${parts.year} ${parts.hour}:${parts.minute}`;
 }
 export function toUSD(amount: number, currency: Currency, rate: number): number {
   if (currency === "USD") return round2(amount);

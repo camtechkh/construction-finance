@@ -22,7 +22,6 @@ export const REPORT_LIST: { id: string; label: string; desc: string; filters: ("
   { id: "categories", label: "តាមក្រុមចំណូលចំណាយ", desc: "ចំនួនទឹកប្រាក់ និងភាគរយតាមក្រុម", filters: ["date", "project", "type"] },
   { id: "monthly", label: "លំហូរប្រាក់ប្រចាំខែ", desc: "ចំណូល ចំណាយ និងសមតុល្យបូកបន្តបន្ទាប់ តាមខែ", filters: ["date", "project"] },
   { id: "budget", label: "ថវិកា ធៀបចំណាយជាក់ស្តែង", desc: "ប្រៀបធៀបថវិកាផែនការ និងចំណាយពិតតាមក្រុម", filters: ["date", "project"] },
-  { id: "ledger", label: "សៀវភៅគណនីលុយ", desc: "ចលនាចូល-ចេញ និងសមតុល្យបន្តបន្ទាប់នៃគណនីមួយ", filters: ["date", "account"], perm: "account.view" },
   { id: "party", label: "ស្តេតម៉ង់អតិថិជន/អ្នកផ្គត់ផ្គង់", desc: "ប្រតិបត្តិការទាំងអស់ជាមួយភាគីណាមួយ", filters: ["date", "party"] },
 ];
 
@@ -278,5 +277,5 @@ export async function buildReport(id: string, p: ReportParams, user: SessionUser
 
 export async function companyHeader() {
   const s = await getSettings();
-  return { name: s.company_name || "", address: s.company_address || "", phone: s.company_phone || "", email: s.company_email || "", logo: s.company_logo || "", footer: s.report_footer || "" };
+  return { name: s.company_name || "", address: s.company_address || "", phone: s.company_phone || "", email: s.company_email || "", logo: s.logo_v ? `/api/logo?v=${s.logo_v}` : "", footer: s.report_footer || "" };
 }
