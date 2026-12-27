@@ -1,0 +1,42 @@
+{
+  "name": "construction-finance",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ប្រព័ន្ធគ្រប់គ្រងចំណូលចំណាយគម្រោងសាងសង់ - Next.js + Neon Postgres + Vercel",
+  "scripts": {
+    "dev": "next dev",
+    "build": "tsx scripts/migrate.ts && next build",
+    "build:only": "next build",
+    "start": "next start",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:reset-admin": "tsx scripts/reset-admin.ts",
+    "typecheck": "tsc --noEmit",
+    "dev:db": "node scripts/dev-db.mjs"
+  },
+  "dependencies": {
+    "@fontsource/kantumruy-pro": "^6.0.0",
+    "bcryptjs": "^3.0.3",
+    "exceljs": "^4.4.0",
+    "next": "15.5.31",
+    "pg": "^8.16.0",
+    "react": "19.1.10",
+    "react-dom": "19.1.10",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.0",
+    "tailwindcss": "^3.4.19",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
