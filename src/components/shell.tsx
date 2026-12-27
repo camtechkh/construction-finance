@@ -11,12 +11,14 @@ export function Shell({
   user,
   company,
   rate,
+  locked = false,
   children,
 }: {
   nav: NavItem[];
   user: { name: string; roleLabel: string; username: string };
   company: string;
   rate: number;
+  locked?: boolean;
   children: React.ReactNode;
 }) {
   const path = usePathname();
@@ -33,7 +35,14 @@ export function Shell({
         </div>
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-        {nav.map((n) => (
+        {locked && <div className="mb-2 rounded-lg bg-amber-400/15 px-3 py-2 text-xs leading-relaxed text-amber-200">🔐 សូមប្តូរពាក្យសម្ងាត់ជាមុនសិន ទើបអាចប្រើម៉ឺនុយបាន</div>}
+        {nav.map((n) => locked ? (
+          <span key={n.href} className="nav-link cursor-not-allowed opacity-40">
+            <span className="w-5 text-center text-base">{n.icon}</span>
+            {n.label}
+            <span className="ml-auto text-xs">🔒</span>
+          </span>
+        ) : (
           <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className={`nav-link ${active(n.href) ? "nav-link-active" : ""}`}>
             <span className="w-5 text-center text-base">{n.icon}</span>
             {n.label}
@@ -50,7 +59,7 @@ export function Shell({
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[250px_1fr]">
-      <aside className="no-print sticky top-0 hidden h-screen lg:block">{sidebar}</aside>
+      <aside className="no-print sticky top-0 hidden h-[100dvh] lg:block">{sidebar}</aside>
       {open && (
         <div className="no-print fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-slate-900/50" onClick={() => setOpen(false)} />

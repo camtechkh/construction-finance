@@ -21,9 +21,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const [settings, rate] = await Promise.all([getSettings(), getCurrentRate()]);
-  const nav = user.mustChangePassword ? [] : NAV.filter((n) => n.perms.some((p) => can(user, p))).map(({ perms, ...n }) => (void perms, n));
+  const nav = NAV.filter((n) => n.perms.some((p) => can(user, p))).map(({ perms, ...n }) => (void perms, n));
   return (
-    <Shell nav={nav} user={{ name: user.name, roleLabel: ROLES[user.role].label, username: user.username }} company={settings.company_name || ""} rate={rate}>
+    <Shell nav={nav} user={{ name: user.name, roleLabel: ROLES[user.role].label, username: user.username }} company={settings.company_name || ""} rate={rate} locked={user.mustChangePassword}>
       {children}
     </Shell>
   );
