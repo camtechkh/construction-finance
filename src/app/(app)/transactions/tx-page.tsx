@@ -3,7 +3,7 @@ import { PageHeader, Pagination } from "@/components/ui";
 import { can, requirePage } from "@/lib/auth";
 import { fmtDate, fmtUSD, today } from "@/lib/format";
 import { pageNum, parseTxFilter } from "@/lib/params";
-import { getCurrentRate, getLookups, listTransactions, scopeOf } from "@/lib/queries";
+import { getCurrentRate, getLookups, getTxNames, listTransactions, scopeOf } from "@/lib/queries";
 import { TxView } from "./tx-view";
 import { ExportBar } from "@/components/export-bar";
 import { PrintHeader } from "@/components/print-header";
@@ -16,7 +16,7 @@ export async function TxPage({ searchParams, type }: { searchParams: Promise<Rec
   const f = parseTxFilter(sp);
   if (type) f.type = type;
   const page = pageNum(sp.page);
-  const [list, lookups, rate] = await Promise.all([listTransactions(f, scopeOf(user), page, SIZE), getLookups(user), getCurrentRate()]);
+  const [list, lookups, rate, names] = await Promise.all([listTransactions(f, scopeOf(user), page, SIZE), getLookups(user), getCurrentRate(), getTxNames()]);
   const qs = new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (k === "page" || v == null ? [] : [[k, Array.isArray(v) ? v[0] : v]]))).toString();
   const path = type === "income" ? "/income" : type === "expense" ? "/expenses" : "/transactions";
   const base = path + (qs ? "?" + qs : "");
@@ -39,6 +39,8 @@ export async function TxPage({ searchParams, type }: { searchParams: Promise<Rec
           ...(type ? [] : [{ name: "type", label: "ប្រភេទ", kind: "select" as const, options: [{ value: "income", label: "ចំណូល" }, { value: "expense", label: "ចំណាយ" }] }]),
           { name: "category", label: "ក្រុម", kind: "select", options: catOpts },
           { name: "currency", label: "រូបិយប័ណ្ណ", kind: "select", options: [{ value: "USD", label: "USD ($)" }, { value: "KHR", label: "KHR (៛)" }] },
+          { name: "sender", label: "គណនីអ្នកផ្ញើ", kind: "select", options: names.senders.map((n) => ({ value: n, label: n })) },
+          { name: "receiver", label: "គណនីអ្នកទទួល", kind: "select", options: names.receivers.map((n) => ({ value: n, label: n })) },
           { name: "party", label: "ភាគី", kind: "select", options: lookups.parties.map((p) => ({ value: p.id, label: p.name })) },
         ]}
       />
@@ -78,6 +80,7 @@ export async function TxPage({ searchParams, type }: { searchParams: Promise<Rec
           userId={user.id}
           today={today()}
           type={type}
+          names={names}
           allowNoProject={user.projectIds === null}
           perms={{ create: can(user, "tx.create"), edit: can(user, "tx.edit"), editAll: can(user, "tx.edit_all"), del: can(user, "tx.delete") }}
         />

@@ -17,6 +17,7 @@ export function TxFormModal({
   allowNoProject,
   today,
   lockType,
+  names,
 }: {
   open: boolean;
   onClose: () => void;
@@ -26,6 +27,7 @@ export function TxFormModal({
   allowNoProject: boolean;
   today: string;
   lockType?: boolean;
+  names?: { senders: string[]; receivers: string[] };
 }) {
   const { pending, error, setError, submit } = useSave();
   const editing = !!initial?.id;
@@ -38,6 +40,8 @@ export function TxFormModal({
   const [amount, setAmount] = useState("");
   const [rateStr, setRateStr] = useState(String(rate));
   const [reference, setReference] = useState("");
+  const [sender, setSender] = useState("");
+  const [receiver, setReceiver] = useState("");
   const [description, setDescription] = useState("");
   const again = useRef(false);
 
@@ -53,6 +57,8 @@ export function TxFormModal({
     setAmount(initial.amount ? String(initial.amount) : "");
     setRateStr(String(initial.rate && initial.currency === "KHR" ? initial.rate : rate));
     setReference(initial.reference || "");
+    setSender(initial.sender || "");
+    setReceiver(initial.receiver || "");
     setDescription(initial.description || "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initial]);
@@ -83,12 +89,16 @@ export function TxFormModal({
           amount: amt,
           rate: rt && rt > 0 ? rt : null,
           reference,
+          sender,
+          receiver,
           description,
         }),
       () => {
         if (again.current && !editing) {
           setAmount("");
           setReference("");
+          setSender("");
+          setReceiver("");
           setDescription("");
           again.current = false;
         } else onClose();
@@ -173,6 +183,24 @@ export function TxFormModal({
           <Field label="លេខវិក្កយបត្រ / បង្កាន់ដៃ">
             <input className="input" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />
           </Field>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="គណនីអ្នកផ្ញើ" hint="ឈ្មោះ ឬលេខគណនី (ជ្រើសពីមុន ឬវាយថ្មី)">
+            <input className="input" list="dl-senders" value={sender} onChange={(e) => setSender(e.target.value)} maxLength={120} placeholder="ឧ. ABA 000 123 456 — សុខា" />
+          </Field>
+          <Field label="គណនីអ្នកទទួល" hint="ឈ្មោះ ឬលេខគណនី (ជ្រើសពីមុន ឬវាយថ្មី)">
+            <input className="input" list="dl-receivers" value={receiver} onChange={(e) => setReceiver(e.target.value)} maxLength={120} placeholder="ឧ. ACLEDA 012 345 678 — ដារា" />
+          </Field>
+          <datalist id="dl-senders">
+            {(names?.senders ?? []).map((n) => (
+              <option key={n} value={n} />
+            ))}
+          </datalist>
+          <datalist id="dl-receivers">
+            {(names?.receivers ?? []).map((n) => (
+              <option key={n} value={n} />
+            ))}
+          </datalist>
         </div>
         <Field label="កំណត់ចំណាំ">
           <textarea className="input" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />

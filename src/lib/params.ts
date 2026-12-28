@@ -24,6 +24,8 @@ export function parseTxFilter(sp: SP): TxFilter {
     accountId: n(sp.account),
     partyId: n(sp.party),
     currency: cur === "USD" || cur === "KHR" ? cur : undefined,
+    sender: s(sp.sender)?.slice(0, 120),
+    receiver: s(sp.receiver)?.slice(0, 120),
     q: s(sp.q)?.slice(0, 80),
   };
 }

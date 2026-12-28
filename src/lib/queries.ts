@@ -51,6 +51,15 @@ export async function getLookups(user: SessionUser): Promise<Lookups> {
   return { projects, categories, parties } as Lookups;
 }
 
+/** ឈ្មោះគណនីអ្នកផ្ញើ/អ្នកទទួល ដែលធ្លាប់បានកត់ (សម្រាប់ជម្រើសស្វ័យប្រវត្តិ និង filter) */
+export async function getTxNames(): Promise<{ senders: string[]; receivers: string[] }> {
+  const r = await one<{ senders: string[]; receivers: string[] }>(
+    `SELECT ARRAY(SELECT sender FROM transactions WHERE sender IS NOT NULL AND sender <> '' GROUP BY sender ORDER BY max(id) DESC LIMIT 300) AS senders,
+            ARRAY(SELECT receiver FROM transactions WHERE receiver IS NOT NULL AND receiver <> '' GROUP BY receiver ORDER BY max(id) DESC LIMIT 300) AS receivers`
+  );
+  return { senders: [...(r?.senders ?? [])].sort((a, b) => a.localeCompare(b)), receivers: [...(r?.receivers ?? [])].sort((a, b) => a.localeCompare(b)) };
+}
+
 /* ------------------------------ transactions ------------------------------ */
 export type TxFilter = {
   from?: string;
@@ -61,6 +70,8 @@ export type TxFilter = {
   accountId?: number;
   partyId?: number;
   currency?: string;
+  sender?: string;
+  receiver?: string;
   q?: string;
 };
 
@@ -80,11 +91,13 @@ export function buildTxWhere(f: TxFilter, scope: Scope, startIndex = 1, alias = 
   if (f.accountId) add(`${alias}.account_id = $#`, f.accountId);
   if (f.partyId) add(`${alias}.party_id = $#`, f.partyId);
   if (f.currency) add(`${alias}.currency = $#`, f.currency);
+  if (f.sender) add(`${alias}.sender = $#`, f.sender);
+  if (f.receiver) add(`${alias}.receiver = $#`, f.receiver);
   if (f.q) {
     const like = `%${f.q.replace(/[%_\\]/g, (m) => "\\" + m)}%`;
     params.push(like);
     const i = startIndex + params.length - 1;
-    conds.push(`(${alias}.description ILIKE $${i} OR ${alias}.reference ILIKE $${i} OR ${alias}.doc_no ILIKE $${i})`);
+    conds.push(`(${alias}.description ILIKE $${i} OR ${alias}.reference ILIKE $${i} OR ${alias}.doc_no ILIKE $${i} OR ${alias}.sender ILIKE $${i} OR ${alias}.receiver ILIKE $${i})`);
   }
   return { where: conds.length ? "WHERE " + conds.join(" AND ") : "", params };
 }
@@ -106,6 +119,8 @@ export type TxRow = {
   rate: number;
   amount_usd: number;
   reference: string | null;
+  sender: string | null;
+  receiver: string | null;
   description: string | null;
   created_by: number | null;
   created_by_name: string | null;
@@ -116,7 +131,7 @@ const TX_SELECT = `
   SELECT t.id, t.doc_no, t.tx_date, t.type, t.project_id, p.name AS project_name,
          t.category_id, c.name AS category_name, c.color AS category_color,
          t.party_id, pa.name AS party_name,
-         t.currency, t.amount, t.rate, t.amount_usd, t.reference, t.description,
+         t.currency, t.amount, t.rate, t.amount_usd, t.reference, t.sender, t.receiver, t.description,
          t.created_by, u.name AS created_by_name, t.created_at
     FROM transactions t
     LEFT JOIN projects p ON p.id = t.project_id

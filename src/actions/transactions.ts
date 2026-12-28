@@ -19,6 +19,8 @@ const schema = z.object({
   amount: z.number({ required_error: "សូមបញ្ចូលចំនួនទឹកប្រាក់", invalid_type_error: "ចំនួនទឹកប្រាក់មិនត្រឹមត្រូវ" }).positive("ចំនួនទឹកប្រាក់ត្រូវធំជាង 0").max(1e12, "ចំនួនទឹកប្រាក់ធំពេក"),
   rate: z.number().positive("អត្រាប្តូរប្រាក់មិនត្រឹមត្រូវ").max(1e7).optional().nullable(),
   reference: optText(100),
+  sender: optText(120),
+  receiver: optText(120),
   description: optText(500),
 });
 
@@ -63,9 +65,9 @@ export async function saveTransactionAction(input: z.input<typeof schema>) {
         const docNo = old.type !== v.type ? await nextDocNo(c, v.type === "income" ? "IN" : "EX") : old.doc_no;
         await q(
           `UPDATE transactions SET doc_no=$2, tx_date=$3, type=$4, project_id=$5, category_id=$6, account_id=$7, party_id=$8,
-                  currency=$9, amount=$10, rate=$11, amount_usd=$12, reference=$13, description=$14, updated_by=$15, updated_at=now()
+                  currency=$9, amount=$10, rate=$11, amount_usd=$12, reference=$13, description=$14, updated_by=$15, sender=$16, receiver=$17, updated_at=now()
             WHERE id=$1`,
-          [v.id, docNo, v.date, v.type, v.projectId, v.categoryId, account.id, v.partyId, currency, v.amount, rate, amountUsd, v.reference, v.description, user.id],
+          [v.id, docNo, v.date, v.type, v.projectId, v.categoryId, account.id, v.partyId, currency, v.amount, rate, amountUsd, v.reference, v.description, user.id, v.sender, v.receiver],
           c
         );
       });
@@ -74,9 +76,9 @@ export async function saveTransactionAction(input: z.input<typeof schema>) {
       const id = await withTx(async (c) => {
         const docNo = await nextDocNo(c, v.type === "income" ? "IN" : "EX");
         const r = await q<{ id: number }>(
-          `INSERT INTO transactions (doc_no, tx_date, type, project_id, category_id, account_id, party_id, currency, amount, rate, amount_usd, reference, description, created_by, updated_by)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14) RETURNING id`,
-          [docNo, v.date, v.type, v.projectId, v.categoryId, account.id, v.partyId, currency, v.amount, rate, amountUsd, v.reference, v.description, user.id],
+          `INSERT INTO transactions (doc_no, tx_date, type, project_id, category_id, account_id, party_id, currency, amount, rate, amount_usd, reference, description, created_by, updated_by, sender, receiver)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14,$15,$16) RETURNING id`,
+          [docNo, v.date, v.type, v.projectId, v.categoryId, account.id, v.partyId, currency, v.amount, rate, amountUsd, v.reference, v.description, user.id, v.sender, v.receiver],
           c
         );
         return r[0].id;

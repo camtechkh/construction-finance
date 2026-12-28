@@ -103,6 +103,8 @@ export async function GET(req: NextRequest) {
         { key: "type_label", label: "ប្រភេទ" },
         { key: "category_name", label: "ក្រុម" },
         { key: "party_name", label: "អតិថិជន/អ្នកផ្គត់ផ្គង់" },
+        { key: "sender", label: "គណនីអ្នកផ្ញើ" },
+        { key: "receiver", label: "គណនីអ្នកទទួល" },
         { key: "currency", label: "រូបិយប័ណ្ណ" },
         { key: "amount", label: "ចំនួន", type: "num" },
         { key: "rate", label: "អត្រា (៛/$)", type: "num" },

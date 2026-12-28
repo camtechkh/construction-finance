@@ -17,6 +17,7 @@ export function TxView({
   today,
   allowNoProject,
   type,
+  names,
 }: {
   rows: TxRow[];
   lookups: Lookups;
@@ -26,6 +27,7 @@ export function TxView({
   today: string;
   allowNoProject: boolean;
   type?: "income" | "expense";
+  names?: { senders: string[]; receivers: string[] };
 }) {
   const [form, setForm] = useState<TxInitial | null>(null);
   const [del, setDel] = useState<TxRow | null>(null);
@@ -50,7 +52,7 @@ export function TxView({
       )}
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="print-table w-full min-w-[860px]">
+          <table className="print-table w-full min-w-[980px]">
             <thead>
               <tr>
                 <th className="th">ថ្ងៃ</th>
@@ -58,6 +60,7 @@ export function TxView({
                 <th className="th">គម្រោង</th>
                 {!type && <th className="th">ប្រភេទ</th>}
                 <th className="th">ក្រុម</th>
+                <th className="th">អ្នកផ្ញើ → អ្នកទទួល</th>
                 <th className="th">ភាគី / កំណត់ចំណាំ</th>
                 <th className="th text-right">ចំនួន</th>
                 <th className="th text-right">គិតជា $</th>
@@ -81,6 +84,16 @@ export function TxView({
                   <td className="td whitespace-nowrap">
                     <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ background: r.category_color }} />
                     {r.category_name}
+                  </td>
+                  <td className="td min-w-[150px] text-sm">
+                    {r.sender || r.receiver ? (
+                      <>
+                        <div className="text-slate-700">{r.sender || "—"}</div>
+                        <div className="text-xs text-slate-500">→ {r.receiver || "—"}</div>
+                      </>
+                    ) : (
+                      <span className="text-slate-300">—</span>
+                    )}
                   </td>
                   <td className="td max-w-[260px]">
                     {r.party_name && <div className="truncate text-xs font-semibold text-slate-600">{r.party_name}</div>}
@@ -113,7 +126,7 @@ export function TxView({
         </div>
       </div>
 
-      <TxFormModal open={!!form} onClose={() => setForm(null)} initial={form} lookups={lookups} rate={rate} allowNoProject={allowNoProject} today={today} lockType={!!type} />
+      <TxFormModal open={!!form} onClose={() => setForm(null)} initial={form} lookups={lookups} rate={rate} allowNoProject={allowNoProject} today={today} lockType={!!type} names={names} />
       <ConfirmModal
         open={!!del}
         danger

@@ -165,4 +165,11 @@ CREATE TABLE audit_logs (
 CREATE INDEX audit_at_idx ON audit_logs(at DESC);
 `,
   },
+  {
+    id: "002_sender_receiver",
+    sql: `
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS sender TEXT;
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS receiver TEXT;
+`,
+  },
 ];
